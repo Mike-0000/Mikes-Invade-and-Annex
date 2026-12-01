@@ -1,5 +1,5 @@
 //------------------------------------------------------------------------------------------------
-//! F6 checkbox: put this site in the Live AO bucket instead of Staging.
+//! F6 checkbox: add this site to the Live AO (spawn occupying) or retire it to Staging.
 //------------------------------------------------------------------------------------------------
 [BaseContainerProps(), SCR_BaseEditorAttributeCustomTitle()]
 class IA_GmLiveBucketEditorAttribute : SCR_BaseEditorAttribute
@@ -12,7 +12,7 @@ class IA_GmLiveBucketEditorAttribute : SCR_BaseEditorAttribute
 		m_CategoryConfig = "{416C6E9ECC3D231D}Configs/Editor/AttributeCategories/Entity.conf";
 		m_UIInfo = new SCR_EditorAttributeUIInfo();
 		m_UIInfo.SetName("Live AO");
-		m_UIInfo.SetDescription("On: this site belongs to the current Live AO. Off: Staging (next AO).");
+		m_UIInfo.SetDescription("On: spawn occupying forces and add this site to the current Live AO. Off: retire it to Staging (next AO).");
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -39,9 +39,15 @@ class IA_GmLiveBucketEditorAttribute : SCR_BaseEditorAttribute
 		if (!marker)
 			return;
 
-		IA_GmBucket bucket = IA_GmBucket.Staging;
-		if (var.GetBool())
-			bucket = IA_GmBucket.Live;
-		IA_GmDirector.GetInstance().RegisterMarker(marker, bucket);
+		IA_GmDirector dir = IA_GmDirector.GetInstance();
+		dir.SetLiveBucket(marker, var.GetBool());
+
+		PlayerManager pm = GetGame().GetPlayerManager();
+		if (!pm)
+			return;
+		PlayerController pc = pm.GetPlayerController(playerID);
+		SCR_PlayerController scrPc = SCR_PlayerController.Cast(pc);
+		if (scrPc)
+			scrPc.IA_BroadcastGmBuckets();
 	}
 }

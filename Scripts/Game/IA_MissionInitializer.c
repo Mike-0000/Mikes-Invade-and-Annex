@@ -1531,6 +1531,43 @@ class IA_MissionInitializer : GenericEntity
         }
     }
 
+    //! Pull a site out of the Live AO into Staging. Spawned towns are ForceFinished
+    //! so leftover AI and capture scores cannot keep the current fight alive, then
+    //! the marker is free for Activate Staging. The defend-wave host stays Live.
+    void ServerDetachLiveSite(notnull IA_AreaMarker marker)
+    {
+        if (!Replication.IsServer())
+            return;
+
+        string name = marker.GetAreaName();
+        IA_Game game = IA_Game.Instantiate();
+        IA_AreaInstance existing = null;
+        if (game && !name.IsEmpty())
+            existing = game.GetAreaInstance(name);
+
+        if (existing && !existing.IsShutDown())
+        {
+            IA_DefendMission defend = null;
+            if (game)
+                defend = game.GetActiveDefendMission();
+            if (defend && defend.IsHostingArea(existing))
+            {
+                Print("[IA_MissionInitializer] Live AO uncheck refused: site hosts the active defense.", LogLevel.WARNING);
+                return;
+            }
+
+            existing.ForceFinish();
+            if (m_currentAreaInstances)
+            {
+                int idx = m_currentAreaInstances.Find(existing);
+                if (idx >= 0)
+                    m_currentAreaInstances.RemoveOrdered(idx);
+            }
+        }
+
+        IA_GmDirector.GetInstance().RegisterMarker(marker, IA_GmBucket.Staging);
+    }
+
     void ServerActivateStaging()
     {
         if (!Replication.IsServer())

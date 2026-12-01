@@ -370,6 +370,37 @@ class IA_GmDirector
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! F6 Live AO checkbox. Checking must spawn occupying forces the same way
+	//! Director place-to-Live does; only rewriting m_areaGroup leaves a required
+	//! capture with no AreaInstance, so CheckCurrentZoneComplete can never advance.
+	void SetLiveBucket(notnull IA_AreaMarker marker, bool live)
+	{
+		if (!Replication.IsServer())
+			return;
+
+		if (live)
+		{
+			if (marker.GetAreaType() == IA_AreaType.DefendObjective)
+			{
+				RegisterMarker(marker, IA_GmBucket.Live);
+				return;
+			}
+
+			HotAdd(marker);
+			return;
+		}
+
+		IA_MissionInitializer init = IA_MissionInitializer.GetInstance();
+		if (init)
+		{
+			init.ServerDetachLiveSite(marker);
+			return;
+		}
+
+		RegisterMarker(marker, IA_GmBucket.Staging);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	IA_AreaMarker FindMarkerNear(float x, float z, float maxDist)
 	{
 		ref array<IA_AreaMarker> markers = IA_AreaMarker.GetAllMarkers();
