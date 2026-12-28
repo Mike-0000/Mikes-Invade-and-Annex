@@ -170,13 +170,19 @@ class IA_TransportPilotTracker
 			ride = started;
 		}
 
-		if (pilotId > 0 && pilotId != ride.m_iPilotPlayerId)
+		if (pilotId > 0)
 		{
-			ride.m_iPilotPlayerId = pilotId;
-			ride.m_sPilotGuid = SCR_PlayerIdentityUtils.GetPlayerIdentityId(pilotId);
-			ride.m_sPilotName = pm.GetPlayerName(pilotId);
-			// Fetch early so the pilot's total is known by the time passengers step out.
-			IA_TransportPilotStore.GetInstance().RequestRating(ride.m_sPilotGuid, ride.m_sPilotName, System.GetTickCount());
+			string pilotGuid = SCR_PlayerIdentityUtils.GetPlayerIdentityId(pilotId);
+			// Player ids are reused after a disconnect. Keep the last pilot when
+			// the seat is empty; replace them when a different identity sits down.
+			if (!pilotGuid.IsEmpty() && (pilotId != ride.m_iPilotPlayerId || pilotGuid != ride.m_sPilotGuid))
+			{
+				ride.m_iPilotPlayerId = pilotId;
+				ride.m_sPilotGuid = pilotGuid;
+				ride.m_sPilotName = pm.GetPlayerName(pilotId);
+				// Fetch early so the pilot's total is known by the time passengers step out.
+				IA_TransportPilotStore.GetInstance().RequestRating(ride.m_sPilotGuid, ride.m_sPilotName, System.GetTickCount());
+			}
 		}
 	}
 

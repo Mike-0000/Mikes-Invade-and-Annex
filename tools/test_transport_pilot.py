@@ -53,6 +53,21 @@ class TransportPilotTests(unittest.TestCase):
         self.assertRegex(tick, r"CreditRide\(playerId, pawn, ride, now\);\s*m_mRides\.Remove\(playerId\)")
         self.assertIn("!IsIntact(ride.m_Vehicle)", tick)
 
+    def test_pilot_guid_is_refreshed_when_player_id_is_reused(self):
+        tracker = source("IA_TransportPilotTracker.c")
+        aboard = method(tracker, "TickAboard")
+        # Empty seat keeps the last pilot so they still get the insertion.
+        self.assertIn("GetPilot()", aboard)
+        # Recycled net ids stay the same int; identity must be compared too.
+        self.assertIn("GetPlayerIdentityId(pilotId)", aboard)
+        self.assertIn("pilotGuid != ride.m_sPilotGuid", aboard)
+        self.assertIn("!pilotGuid.IsEmpty()", aboard)
+        flush = method(tracker, "FlushDropoffs")
+        self.assertIn("GetPlayerIdentityId(pilotId) != guid", flush)
+        award = method(tracker, "Award")
+        self.assertIn("store.AddInsertion(ride.m_sPilotGuid", award)
+        self.assertIn("QueueTransportInsertion(ride.m_sPilotGuid", award)
+
     def test_backend_schema_matches_the_game_contract(self):
         sql = MIGRATION.read_text(encoding="utf-8")
         self.assertRegex(sql, r"player_transport_ratings \(\s*player_bohemia_id\s+text PRIMARY KEY")
