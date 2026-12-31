@@ -3261,12 +3261,10 @@ class IA_AiGroup
         
         if (killer.GetInstigatorType() == InstigatorType.INSTIGATOR_PLAYER)
         {
-			int playerID = killer.GetInstigatorPlayerID();
-			if (playerID > 0)
+			string playerGuid;
+			string playerName;
+			if (IA_StatsManager.TryResolvePlayerKiller(killerEntity, killer, playerGuid, playerName))
 			{
-				string playerGuid = SCR_PlayerIdentityUtils.GetPlayerIdentityId(playerID);
-				string playerName = GetGame().GetPlayerManager().GetPlayerName(playerID);
-				
 				if (m_OwningSideObjective)
 				{
 					IA_AssassinationObjective assassinObj = IA_AssassinationObjective.Cast(m_OwningSideObjective);

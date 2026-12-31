@@ -31,6 +31,45 @@ class IA_StatsManager
         return s_Instance;
     }
 
+	//------------------------------------------------------------------------------------------------
+	//! Bohemia identity of a player killer. GetInstigatorPlayerID is a player-manager
+	//! id, and those ids are reused after disconnect. Looking the GUID up from that
+	//! id at death time (bleed-out, delayed explosion) can credit a later joiner.
+	//! When the killing pawn is still a character, credit only if that id still
+	//! possesses it.
+	static bool TryResolvePlayerKiller(IEntity killerEntity, Instigator killer, out string guid, out string name)
+	{
+		guid = "";
+		name = "";
+		if (!killer)
+			return false;
+		if (killer.GetInstigatorType() != InstigatorType.INSTIGATOR_PLAYER)
+			return false;
+
+		int playerId = killer.GetInstigatorPlayerID();
+		if (playerId <= 0)
+			return false;
+
+		PlayerManager pm = GetGame().GetPlayerManager();
+		if (!pm)
+			return false;
+
+		SCR_ChimeraCharacter killerChar = SCR_ChimeraCharacter.Cast(killerEntity);
+		if (killerChar)
+		{
+			int controllerId = pm.GetPlayerIdFromControlledEntity(killerChar);
+			if (controllerId != playerId)
+				return false;
+		}
+
+		guid = SCR_PlayerIdentityUtils.GetPlayerIdentityId(playerId);
+		if (guid.IsEmpty())
+			return false;
+
+		name = pm.GetPlayerName(playerId);
+		return true;
+	}
+
     void QueuePlayerKill(string killerId, string killerName)
     {
         if (!killerId || killerId == "")

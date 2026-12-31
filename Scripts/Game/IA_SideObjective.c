@@ -961,12 +961,10 @@ class IA_AssassinationObjective : IA_SideObjective
     {
         if (killer.GetInstigatorType() == InstigatorType.INSTIGATOR_PLAYER)
         {
-            int playerID = killer.GetInstigatorPlayerID();
-            if (playerID > 0)
+            string playerGuid;
+            string playerName;
+            if (IA_StatsManager.TryResolvePlayerKiller(killerEntity, killer, playerGuid, playerName))
             {
-                string playerGuid = SCR_PlayerIdentityUtils.GetPlayerIdentityId(playerID);
-                string playerName = GetGame().GetPlayerManager().GetPlayerName(playerID);
-                
                 IA_StatsManager.GetInstance().QueueHVTKill(playerGuid, playerName);
                 if (IA_Log.IsDebugEnabled())
                 {
